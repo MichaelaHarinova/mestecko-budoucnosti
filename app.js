@@ -9,6 +9,11 @@ const game=$('game'), summary=$('summary');
 const scene=document.querySelector('.scene');
 scene.classList.add('scenic-scene');
 scene.innerHTML='<div class="scenic-sun" aria-hidden="true">☀️</div><div class="scenic-cloud cloud-a" aria-hidden="true">☁️</div><div class="scenic-cloud cloud-b" aria-hidden="true">☁️</div><div class="scenic-hills" aria-hidden="true"></div><div class="scenic-school" aria-hidden="true">🏫</div><div class="scenic-trees" aria-hidden="true">🌳 🌷 🌳</div><div class="scenic-road" aria-hidden="true"></div>';
+const haze=document.createElement('div');haze.className='scenic-haze';haze.setAttribute('aria-hidden','true');scene.append(haze);
+const airNote=document.createElement('p');airNote.className='air-note';$('scene-note').after(airNote);
+// Tyto obrázky ilustrují konkrétní volby, nejde o změřené dopady.
+const sceneStates=[['🚗 🚗','🚗 🚌','🚌 🚲'],['🏭','🏭 ☀️','☀️ 🌬️'],['🏠','🏠 🪟','🏡 🧣'],['🛍️','🧸 🔧','🧸 ♻️'],['🍽️','🍎','🥕','🍎 🥕'],['💡 💡','💡','💡 ✨'],['🚿 💦','🚿','🚰'],['🚗 🚗','🚗 👨‍👩‍👧','🚆'],['🗑️ 👕','👕 📦','👕 🧵'],['🪵','🌳','🌳 🌳']];
+function stateIcon(i,n){return n===null?steps[i].icon:sceneStates[i][n]}
 ['transport','energy','house','things','food','light'].forEach((key,i)=>{const b=document.createElement('button');b.type='button';b.className='map-pin scenic-pin pin-'+key;b.dataset.topic=String(i);const icon=document.createElement('span');icon.id=key+'-icon';icon.className='pin-icon';const label=document.createElement('span');label.className='pin-label';b.append(icon,label);scene.append(b)});
 function option(i,n){
  if(i===4){
@@ -27,6 +32,7 @@ function renderStatic(){
  document.querySelector('.brand').textContent=t.brand; $('restart-top').textContent=t.restart;
  const intro=document.querySelector('.intro'); intro.querySelector('.eyebrow').textContent=t.eyebrow; intro.querySelector('h1').textContent=t.title; intro.querySelectorAll('p')[1].textContent=t.intro; intro.querySelectorAll('p')[2].textContent=t.climate;
  document.querySelector('.scene-panel').setAttribute('aria-label',t.scene); $('scene-note').textContent=t.note;
+ airNote.textContent=lang==='cs'?'Šedý opar je názorný smog, tedy znečištění vzduchu. V našem příběhu se mění podle dopravy a energie; není to měření ani viditelný CO₂.':'The grey haze illustrates smog, or air pollution. In our story it changes with transport and energy choices; it is not a measurement or visible CO₂.';
  document.querySelector('.impact-label strong').textContent=t.model; document.querySelector('.impact-label span').textContent=t.compare; document.querySelector('.impact > p').textContent=t.impactHelp;
  document.querySelector('.hint').textContent=t.hint; summary.querySelector('.eyebrow').textContent=t.done; summary.querySelector('h2').textContent=t.summary; summary.querySelector('h2 + p').textContent=t.summaryIntro; summary.querySelector('.closing').textContent=t.closing; $('again').textContent=t.again;
  document.querySelector('#footer-label').textContent=t.footer; $('language').value=lang;
@@ -34,10 +40,13 @@ function renderStatic(){
 }
 function renderScene(){
  const t=text[lang], score=answers.reduce((sum,n,i)=>sum+(n===null?2:2-rating(i,n)),0), fraction=score/(steps.length*2), fill=$('climate-fill');
+ // Smog názorně souvisí jen s místním spalováním, nikoli se součtem všech emisních voleb.
+ const airLevel=[0,1].reduce((sum,i)=>sum+(answers[i]===null?0:rating(i,answers[i])),0);
+ haze.style.opacity=String(.72-airLevel*.15);
  fill.style.width=(15+fraction*85)+'%'; fill.style.backgroundColor=fraction>.75?'#d64545':fraction>.5?'#ed8131':fraction>.25?'#d5a91b':'#319c60';
  $('model-status').textContent=answers.every(n=>n===null)?t.initial:t.score; $('model-heading').textContent=t.impact; $('model-help').textContent=t.impactHelp;
  const grid=$('emission-grid'); grid.replaceChildren();
- steps.forEach((step,i)=>{const n=answers[i], level=n===null?null:rating(i,n), card=document.createElement('button'); card.type='button'; card.className='emission-card '+(level===null?'unselected':level===2?'lower':level===1?'middle':'higher'); card.setAttribute('aria-label',t.topics[i]+': '+(level===null?t.unselected:level===2?t.low:level===1?t.medium:t.high)+'. '+t.open); const title=document.createElement('strong');title.textContent=step.icon+' '+t.topics[i];const bars=document.createElement('span');bars.className='emission-bars';bars.textContent=level===null?'○ ○ ○':level===2?'● ○ ○':level===1?'● ● ○':'● ● ●';const label=document.createElement('small');label.textContent=level===null?t.unselected:level===2?t.low:level===1?t.medium:t.high;card.append(title,bars,label);card.addEventListener('click',()=>openTopic(i));grid.append(card);const icon=$(step.key+'-icon');if(icon)icon.textContent=n===null?step.choices[0].icon:option(i,n).icon;});
+ steps.forEach((step,i)=>{const n=answers[i], level=n===null?null:rating(i,n), card=document.createElement('button'); card.type='button'; card.className='emission-card '+(level===null?'unselected':level===2?'lower':level===1?'middle':'higher'); card.setAttribute('aria-label',t.topics[i]+': '+(n===null?t.unselected:option(i,n).label)+'. '+t.open); const picture=document.createElement('span');picture.className='state-picture';picture.setAttribute('aria-hidden','true');picture.textContent=stateIcon(i,n);const title=document.createElement('strong');title.textContent=t.topics[i];const bars=document.createElement('span');bars.className='emission-bars';bars.textContent=level===null?'○ ○ ○':level===2?'● ○ ○':level===1?'● ● ○':'● ● ●';const label=document.createElement('small');label.textContent=level===null?t.unselected:level===2?t.low:level===1?t.medium:t.high;card.append(picture,title,bars,label);card.addEventListener('click',()=>openTopic(i));grid.append(card);const icon=$(step.key+'-icon');if(icon)icon.textContent=stateIcon(i,n);});
 }
 function openTopic(i){index=i;pending=answers[i]===null&&i===4?0:answers[i];summary.hidden=true;game.hidden=false;render();$('question').focus();}
 function render(){

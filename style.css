@@ -17,3 +17,8 @@
 .partner-bar-logo { display:flex; align-items:center; padding:8px 12px; background:#fff; border-radius:9px; }
 .partner-bar-logo img { display:block; width:190px; height:auto; max-width:100%; }
 @media (max-width:420px) { .partner-bar-inner { min-height:58px; gap:10px; } .partner-bar-logo img { width:160px; } }
+/* Názorný smog překrývá oblohu, ale nebrání klikání na městečko. */
+.scenic-haze { position:absolute; inset:0 0 42px; z-index:1; pointer-events:none; background:radial-gradient(ellipse at 30% 23%,#7e8885a8 0%,transparent 50%),radial-gradient(ellipse at 75% 38%,#7e88859c 0%,transparent 55%),linear-gradient(to bottom,#8c97926b,transparent 90%); transition:opacity .6s ease; }
+.air-note { margin:0; padding:11px 22px; background:#f2f6f3; color:#48645e; font-size:.78rem; line-height:1.45; }
+.state-picture { display:block; min-height:30px; font-size:1.35rem; line-height:1.3; letter-spacing:-.08em; }
+@media (prefers-reduced-motion:reduce) { .scenic-haze { transition:none; } }
