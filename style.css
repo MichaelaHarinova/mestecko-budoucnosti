@@ -11,3 +11,9 @@
 .partner img { width:175px; max-width:50%; height:auto; }
 .emission-card.middle { background:#fff7d9; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.partner-bar { background:#075f59; color:#fff; }
+.partner-bar-inner { max-width:1440px; min-height:68px; margin:auto; padding:10px 5vw; display:flex; align-items:center; gap:14px; }
+.partner-bar-caption { font-size:.8rem; font-weight:700; letter-spacing:.04em; white-space:nowrap; }
+.partner-bar-logo { display:flex; align-items:center; padding:8px 12px; background:#fff; border-radius:9px; }
+.partner-bar-logo img { display:block; width:190px; height:auto; max-width:100%; }
+@media (max-width:420px) { .partner-bar-inner { min-height:58px; gap:10px; } .partner-bar-logo img { width:160px; } }
