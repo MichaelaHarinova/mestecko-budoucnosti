@@ -47,3 +47,13 @@
 .scene .scenic-pin.pin-things { left:24%; top:72%; } .scene .scenic-pin.pin-food { left:77%; top:71%; } .scene .scenic-pin.pin-transport { left:48%; top:92%; }
 @media (max-width:420px) { .scene.scenic-scene { height:320px; } .farm-field { height:65px; bottom:53px; } .farm-cows { bottom:121px; } .village-forest { bottom:172px; } .village-house { bottom:94px; } .village-factory { bottom:102px; } .smoke-house { bottom:155px; } .smoke-factory { bottom:168px; } .village-traffic { letter-spacing:.45em; } .scene .scenic-pin.pin-light { left:15%; } .scene .scenic-pin.pin-trees { left:85%; } }
 @media (prefers-reduced-motion:reduce) { .village-smoke,.village-solar { transition:none; } }
+/* Tři názorné podoby vzduchu vycházejí z potvrzené dopravy a energie. */
+.scene.scenic-scene[data-air='0'] { background:linear-gradient(#9baaa6,#d0d5c9 63%,#b4d877 63%); }
+.scene.scenic-scene[data-air='1'] { background:linear-gradient(#a0d4dc,#d6e8df 63%,#b4d877 63%); }
+.scene.scenic-scene[data-air='2'] { background:linear-gradient(#80d9ee,#d4f4e7 63%,#b4d877 63%); }
+.village-people { left:5%; bottom:53px; z-index:2; font-size:clamp(20px,3vw,30px); white-space:nowrap; }
+.village-flowers { right:34%; bottom:53px; font-size:clamp(17px,2.4vw,25px); opacity:0; transition:opacity .4s; }
+.scene[data-trees='1'] .village-flowers { opacity:.6; }
+.scene[data-trees='2'] .village-flowers { opacity:1; }
+.air-status { margin:0; padding:11px 22px 0; background:#f2f6f3; color:#294e47; font-size:.84rem; font-weight:700; line-height:1.4; }
+@media (prefers-reduced-motion:reduce) { .village-flowers { transition:none; } }
