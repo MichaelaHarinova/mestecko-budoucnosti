@@ -5,7 +5,7 @@ const text = {
 };
 text.nl=nlText;
 text.sv=svText;
-let lang='cs', index=0, answers=Array(steps.length).fill(null), pending=null;
+let lang='cs', index=0, answers=Array(steps.length).fill(null), pending=null, lastConfirmed=null;
 // V každé hře rozložíme třetí možnost rovnoměrně mezi všechna tři místa.
 function shuffle(items){const result=items.slice();for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}return result}
 function makeChoiceOrder(){const offset=Math.floor(Math.random()*3),positions=shuffle(steps.map((_,i)=>(i+offset)%3));return positions.map(position=>{const choices=shuffle([0,1]);choices.splice(position,0,2);return choices})}
@@ -15,11 +15,13 @@ const scene=document.querySelector('.scene');
 scene.classList.add('scenic-scene');
 scene.innerHTML=`<div class="scenic-sun" aria-hidden="true">☀️</div><div class="scenic-cloud cloud-a" aria-hidden="true">☁️</div><div class="scenic-cloud cloud-b" aria-hidden="true">☁️</div><div class="scenic-hills" aria-hidden="true"></div>
 <div class="village-art" aria-hidden="true"><div class="farm-field"><span>🌱 🌱 🌱</span><span>🌱 🌱 🌱</span></div><div class="farm-cows">🐄 🐄</div><div class="village-forest">🌳 🌳 🌳</div><div class="village-school">🏫</div><div class="village-house">🏠</div><div class="village-factory">🏭</div><div class="village-solar">☀️ 🔋</div><div class="village-smoke smoke-house">☁️<br>☁️</div><div class="village-smoke smoke-factory">☁️<br>☁️<br>☁️</div><div class="village-people">😷　😮‍💨</div><div class="village-flowers">🌼 🌷</div><div class="village-road"></div><div class="village-traffic">🚗 🚙 🚗</div></div>`;
+const sceneUpdate=document.createElement('div');sceneUpdate.className='scene-update';sceneUpdate.hidden=true;sceneUpdate.setAttribute('aria-live','polite');scene.append(sceneUpdate);
 const haze=document.createElement('div');haze.className='scenic-haze';haze.setAttribute('aria-hidden','true');scene.append(haze);
 const airNote=document.createElement('p');airNote.className='air-note';$('scene-note').after(airNote);
 const airStatus=document.createElement('p');airStatus.className='air-status';airStatus.setAttribute('aria-live','polite');airNote.before(airStatus);
 // Tyto obrázky ilustrují konkrétní volby, nejde o změřené dopady.
 const sceneStates=[['🚗 🚗','🚗 🚌','🚌 🚲'],['🏭','🏭 ☀️','☀️ 🌬️'],['🏠','🏠 🪟','🏡 🧣'],['🛍️','🧸 🔧','🧸 ♻️'],['🗑️ 🍞','🍎','🍎 🥕'],['💡 💡','💡','💡 ✨'],['🚿 💦','🚿','🚰'],['🚗 🚗','🚗 👨‍👩‍👧','🚆'],['🗑️ 👕','👕 📦','👕 🧵'],['🪵','🌳','🌳 🌳']];
+const sceneVignettes=[['🚗 🚗 🚗','🚗 👨‍👩‍👧 🚌','🚶 🚲 🚌'],['🏭 ☁️ ☁️','🏭 ☁️ ☀️','☀️ 🌬️ 🔋'],['🏠 💨 🌡️','🏠 🪟 🌡️','🏡 🧣 ✨'],['🛍️ 📦 🗑️','🧸 🔧 🛍️','🧸 🔧 🤝'],['🍞 🍽️ 🗑️','🍎 🍽️ 📦','🥕 🥬 🍽️'],['🏫 💡 💡','🏫 💡 🌤️','🏫 💡 ✨'],['🚰 💦 🪥','🚰 🪥 🪣','🚰 🪥 💧'],['🚗 🚗 🧒','🚗 👨‍👩‍👧 🧳','🚆 🧒 🧒'],['👕 🗑️ 🛍️','👕 📦 🤝','👕 🧵 🧽'],['🪵 🪵 🌱','🌳 🌱 🌳','🌳 🌷 🌳']];
 function stateIcon(i,n){return n===null?steps[i].icon:sceneStates[i][n]}
 [{key:'transport',i:0},{key:'energy',i:1},{key:'house',i:2},{key:'things',i:3},{key:'food',i:4},{key:'light',i:5},{key:'trees',i:9}].forEach(({key,i})=>{const b=document.createElement('button');b.type='button';b.className='map-pin scenic-pin pin-'+key;b.dataset.topic=String(i);const icon=document.createElement('span');icon.id=key+'-icon';icon.className='pin-icon';const label=document.createElement('span');label.className='pin-label';b.append(icon,label);scene.append(b)});
 function option(i,n){
@@ -45,19 +47,20 @@ function renderScene(){
  const t=text[lang], score=answers.reduce((sum,n,i)=>sum+(n===null?2:2-rating(i,n)),0), fraction=score/(steps.length*2), fill=$('climate-fill');
  // Smog názorně souvisí jen s místním spalováním, nikoli se součtem všech emisních voleb.
  const airLevel=[0,1].reduce((sum,i)=>sum+(answers[i]===null?0:rating(i,answers[i])),0);
- haze.style.opacity=String(.95-airLevel*.21);
- const airState=airLevel<=1?0:airLevel<=3?1:2;scene.dataset.air=String(airState);
+ const airState=airLevel<=1?0:airLevel<=2?1:2;
+ haze.style.opacity=String(airState===2?.11:.95-airLevel*.21);scene.dataset.air=String(airState);
  scene.querySelector('.village-people').textContent=['😷　😮‍💨','🚶　🧍','🚶　🚶‍♀️'][airState];
  airStatus.textContent=(lang==='sv'?['En grå dimma ligger över staden.','I vår berättelse börjar dimman lätta.','I vår berättelse är luften renare.']:lang==='nl'?['Er hangt een grijze waas boven de stad.','In ons verhaal wordt de waas langzaam minder.','In ons verhaal is de lucht schoner.']:lang==='cs'?['Ve městečku je šedý opar.','V našem příběhu oparu postupně ubývá.','V našem příběhu je vzduch čistší.']:['There is grey haze over the town.','In our story, the haze is starting to clear.','In our story, the air is cleaner.'])[airState];
  const level=i=>answers[i]===null?0:rating(i,answers[i]);
  scene.dataset.energy=String(level(1));scene.dataset.house=String(level(2));scene.dataset.trees=String(level(9));scene.dataset.food=String(level(4));
  scene.querySelector('.village-traffic').textContent=['🚗 🚙 🚗','🚗 🚌 🚙','🚶 🚲 🚌'][level(0)];
  scene.querySelector('.village-forest').textContent=['🌳 🌳','🌳 🌳 🌳','🌳 🌳 🌳 🌳'][level(9)];
- scene.querySelector('.farm-field').innerHTML=level(4)===2?'<span>🥕 🌱 🥬</span><span>🌽 🥕 🌱</span>':'<span>🌱 🌱 🌱</span><span>🌱 🌱 🌱</span>';
+ scene.querySelector('.farm-field').innerHTML=[ '<span>🌱 🌱 🌱</span><span>🌱 🌱 🌱</span>', '<span>🌱 🥕 🌱</span><span>🌱 🌽 🌱</span>', '<span>🥕 🌱 🥬</span><span>🌽 🥕 🌱</span>' ][level(4)];
+ sceneUpdate.hidden=lastConfirmed===null; if(lastConfirmed!==null){const i=lastConfirmed;sceneUpdate.replaceChildren();const illustration=document.createElement('span');illustration.className='scene-update-art';illustration.textContent=sceneVignettes[i][answers[i]];const caption=document.createElement('span');caption.textContent=t.topics[i]+': '+option(i,answers[i]).label.replace(/^\S+\s*/, '');sceneUpdate.append(illustration,caption);}
  fill.style.width=(15+fraction*85)+'%'; fill.style.backgroundColor=fraction>.75?'#d64545':fraction>.5?'#ed8131':fraction>.25?'#d5a91b':'#319c60';
  $('model-status').textContent=answers.every(n=>n===null)?t.initial:t.score; $('model-heading').textContent=t.impact; $('model-help').textContent=t.impactHelp;
  const grid=$('emission-grid'); grid.replaceChildren();
- steps.forEach((step,i)=>{const n=answers[i], level=n===null?null:rating(i,n), card=document.createElement('button'); card.type='button'; card.className='emission-card '+(level===null?'unselected':level===2?'lower':level===1?'middle':'higher'); card.setAttribute('aria-label',t.topics[i]+': '+(n===null?t.unselected:option(i,n).label)+'. '+t.open); const picture=document.createElement('span');picture.className='state-picture';picture.setAttribute('aria-hidden','true');picture.textContent=stateIcon(i,n);const title=document.createElement('strong');title.textContent=t.topics[i];const bars=document.createElement('span');bars.className='emission-bars';bars.textContent=level===null?'○ ○ ○':level===2?'● ○ ○':level===1?'● ● ○':'● ● ●';const label=document.createElement('small');label.textContent=level===null?t.unselected:level===2?t.low:level===1?t.medium:t.high;card.append(picture,title,bars,label);card.addEventListener('click',()=>openTopic(i));grid.append(card);const icon=$(step.key+'-icon');if(icon)icon.textContent=stateIcon(i,n);});
+ steps.forEach((step,i)=>{const n=answers[i], level=n===null?null:rating(i,n), card=document.createElement('button'); card.type='button'; card.className='emission-card '+(level===null?'unselected':level===2?'lower':level===1?'middle':'higher'); card.setAttribute('aria-label',t.topics[i]+': '+(n===null?t.unselected:option(i,n).label)+'. '+t.open); const picture=document.createElement('span');picture.className='state-picture';picture.setAttribute('aria-hidden','true');picture.textContent=stateIcon(i,n);const title=document.createElement('strong');title.textContent=t.topics[i];const bars=document.createElement('span');bars.className='emission-bars';bars.textContent=level===null?'○ ○ ○':level===2?'● ○ ○':level===1?'● ● ○':'● ● ●';const label=document.createElement('small');label.className='sr-only';label.textContent=level===null?t.unselected:level===2?t.low:level===1?t.medium:t.high;bars.setAttribute('aria-hidden','true');card.append(picture,title,bars,label);card.setAttribute('aria-label',card.getAttribute('aria-label')+'. '+label.textContent);card.addEventListener('click',()=>openTopic(i));grid.append(card);const icon=$(step.key+'-icon');if(icon)icon.textContent=stateIcon(i,n);});
 }
 function openTopic(i){index=i;pending=answers[i];summary.hidden=true;game.hidden=false;render();$('question').focus();}
 function render(){
@@ -67,7 +70,7 @@ function render(){
  $('feedback').hidden=pending===null;if(pending!==null)$('feedback').textContent=option(index,pending).note;$('next').disabled=pending===null;$('next').textContent=index===steps.length-1?t.finish:t.next;$('previous').disabled=index===0;$('previous').textContent=t.back;renderScene();if(!summary.hidden)renderSummary();
 }
 function renderSummary(){const t=text[lang], levels=answers.map((n,i)=>rating(i,n)), low=levels.filter(n=>n===2).length, medium=levels.filter(n=>n===1).length, high=levels.filter(n=>n===0).length;$('evaluation').textContent=(lang==='sv'?`Ni valde ${low} alternativ med lägre utsläpp, ${medium} mellanalternativ och ${high} utgångsalternativ. `:lang==='nl'?`Jullie kozen ${low} opties met lagere uitstoot, ${medium} middelste opties en ${high} beginopties. `:lang==='cs'?`Vybrali jste ${low} možností s nižším dopadem, ${medium} prostředních a ${high} výchozích možností. `:`You chose ${low} lower-impact, ${medium} middle and ${high} starting options. `)+t.evaluation;const list=$('summary-list');list.replaceChildren();steps.forEach((step,i)=>{const b=document.createElement('button');b.type='button';b.className='choice summary-item';b.textContent=step.icon+' '+option(i,answers[i]).label+' — '+t.change;b.addEventListener('click',()=>openTopic(i));list.append(b)})}
-function reset(){index=0;answers=Array(steps.length).fill(null);pending=null;order=makeChoiceOrder();game.hidden=false;summary.hidden=true;render()}
-$('next').addEventListener('click',()=>{if(pending===null)return;answers[index]=pending;renderScene();if(index===steps.length-1){const missing=answers.findIndex(n=>n===null);if(missing!==-1)openTopic(missing);else{game.hidden=true;summary.hidden=false;renderSummary();summary.querySelector('h2').focus()}}else openTopic(index+1)});
+function reset(){index=0;answers=Array(steps.length).fill(null);pending=null;lastConfirmed=null;order=makeChoiceOrder();game.hidden=false;summary.hidden=true;render()}
+$('next').addEventListener('click',()=>{if(pending===null)return;answers[index]=pending;lastConfirmed=index;renderScene();if(index===steps.length-1){const missing=answers.findIndex(n=>n===null);if(missing!==-1)openTopic(missing);else{game.hidden=true;summary.hidden=false;renderSummary();summary.querySelector('h2').focus()}}else openTopic(index+1)});
 $('previous').addEventListener('click',()=>{if(index>0)openTopic(index-1)});$('again').addEventListener('click',reset);$('restart-top').addEventListener('click',reset);$('language').addEventListener('change',e=>{lang=e.target.value;renderStatic();render()});document.querySelectorAll('[data-topic]').forEach(b=>b.addEventListener('click',()=>openTopic(Number(b.dataset.topic))));
 renderStatic();render();
